@@ -1,40 +1,48 @@
 # しょうぎ どうじょう (shogi-vs-cpu)
 
-ブラウザで遊ぶ本将棋のCPU対戦ゲーム。自前実装のαβ探索AIと対局できる。
-[ankardo](https://ankardo.com) のサブリソースとして `ankardo.com/play/shogi-vs-cpu/` で公開する。
+コンピュータと対戦する、本将棋のブラウザゲームです。8歳からを対象に、強さを選べます。
 
-- 設計: `docs/superpowers/specs/2026-08-17-shogi-vs-cpu-design.md`
-- 実装計画: `docs/superpowers/plans/2026-08-17-shogi-vs-cpu.md`
+*Play shogi (Japanese chess) against the computer in your browser, with a choice of difficulty. → [English README](README.en.md)*
+
+▶ [遊ぶ](https://ankardo.com/play/shogi-vs-cpu/)（スマホの縦向き・PC。無料で、広告も登録もありません）
+
+<img src="https://ankardo.com/screenshots/shogi-vs-cpu/01.png" width="280" alt="対局中の画面">
+
+## 遊び方
+
+| 操作 | 起きること |
+|---|---|
+| 自分の駒か持ち駒を押す | 指せるマスに色が付く。そのマスを押すと指す |
+| まった | 自分の番まで手を戻す |
+| とうりょう | 負けを認めて終わる |
+| さいしょから | 同じ強さで、初めからやり直す |
+
+- 先手と後手、強さ（よわい・ふつう・つよい）を選んで始める
+- 二歩などの反則になる手は、選べないようにしている
+- 途中で閉じても、次に開いたときに続きから指せる
 
 ## 開発
 
-必要なもの: Node.js 22 以上
+TypeScript と Vite で書いています。Node.js 22 以上を使います。
 
 ```bash
-npm install
+npm ci
 npm run dev     # 開発サーバ
-npm test        # ユニットテスト (Vitest)
-npm run build   # 型チェック + 本番ビルド (out/play/shogi-vs-cpu/)
+npm test        # テスト
+npm run build   # 型の検査とビルド
 ```
 
-## 構成
-
-| ディレクトリ | 責務 |
+| 場所 | 中身 |
 |---|---|
-| `src/core/` | 将棋のルール（盤表現・合法手生成・終局判定・棋譜）。純粋関数のみで DOM・Worker・タイマーを参照しない |
-| `src/ai/` | 評価関数・αβ探索・難易度選択。`core` の合法手生成のみを使い、Worker 内で動く |
-| `src/ui/` | DOM描画・入力・画面遷移。`core` を読み、`ai` とは Worker 経由でのみやり取りする |
-| `src/app/` | 対局の状態遷移、Worker 起動、localStorage 保存/復元の統括 |
+| `src/core/` | 将棋のルール。画面にも時間にも頼らない関数だけ |
+| `src/ai/` | 局面の評価と CPU の読み |
+| `src/ui/` | 盤・持ち駒・ボタンなどの画面 |
+| `src/app/` | 対局の進行と、途中の保存 |
 
-`src/core/**` は `window` / `document` / `localStorage` / タイマー / Worker を参照しない。
+`develop` へのマージで確認用のプレビュー、`main` へのマージで本番に、GitHub Actions が公開します。
 
-## デプロイ
+## 詳しい文書
 
-`main` への push で GitHub Actions がビルドし、Cloudflare Workers Static Assets へデプロイする。
-
-ビルド設定で注意する点:
-
-- `vite.config.ts` の `base` は `/play/shogi-vs-cpu/`
-- `vite.config.ts` の `build.outDir` は `out/play/shogi-vs-cpu`（`out` 直下にすると、パス付きルートの Workers では deploy が失敗する）
-- `wrangler` は `^4` 系に固定し、CI の Node.js は 22 以上にする
-- Worker は `new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })` の形で生成する（文字列パス指定は base path 配下で 404 になる）
+- [設計書](docs/superpowers/specs/2026-08-17-shogi-vs-cpu-design.md)と[実装計画](docs/superpowers/plans/2026-08-17-shogi-vs-cpu.md)
+- [開発の手引き](docs/development.md)：開発の手順と、構成の決まり
+- [公開の設定の注意](docs/deploy.md)：公開の設定で注意すること
